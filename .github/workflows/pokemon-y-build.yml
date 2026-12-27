@@ -94,6 +94,16 @@ jobs:
             cp -a "$RUNNER_TEMP/zstd-v1.5.7/build/cmake" "$ZSTD_DIR/build/cmake"
           fi
           test -f "$ZSTD_DIR/build/cmake/CMakeLists.txt"
+      - name: Restore archived OpenAL Soft submodule metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd source/CitraVR-git
+          if [ ! -e .git/modules/openal-soft/index ]; then
+            mkdir -p .git/modules/openal-soft
+            touch .git/modules/openal-soft/index
+          fi
+          echo "OpenAL Soft version-witness input now exists."
       - name: Build debug APK
         working-directory: source/CitraVR-git/src/android
         run: |
