@@ -104,6 +104,21 @@ jobs:
             touch .git/modules/openal-soft/index
           fi
           echo "OpenAL Soft version-witness input now exists."
+      - name: Repair missing C++ standard vector include
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('source/CitraVR-git/src/android/app/src/main/jni/android_common/android_common.h')
+          s = p.read_text(encoding='utf-8')
+          if '#include <vector>' not in s:
+              s = '#include <vector>\n' + s
+              p.write_text(s, encoding='utf-8')
+              print('Added missing <vector> header')
+          else:
+              print('<vector> already included')
+          PY
       - name: Build debug APK
         working-directory: source/CitraVR-git/src/android
         run: |
