@@ -82,6 +82,18 @@ jobs:
           else:
               print('Resource XML already valid')
           PY
+      - name: Restore missing Zstandard CMake submodule files
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZSTD_DIR="source/CitraVR-git/externals/zstd"
+          test -f "$ZSTD_DIR/lib/zstd.h"
+          if [ ! -f "$ZSTD_DIR/build/cmake/CMakeLists.txt" ]; then
+            git clone --depth 1 --branch v1.5.7 https://github.com/facebook/zstd.git "$RUNNER_TEMP/zstd-v1.5.7"
+            mkdir -p "$ZSTD_DIR/build"
+            cp -a "$RUNNER_TEMP/zstd-v1.5.7/build/cmake" "$ZSTD_DIR/build/cmake"
+          fi
+          test -f "$ZSTD_DIR/build/cmake/CMakeLists.txt"
       - name: Build debug APK
         working-directory: source/CitraVR-git/src/android
         run: |
