@@ -119,6 +119,16 @@ jobs:
           else:
               print('<vector> already included')
           PY
+      - name: Add missing standard header to VR UI
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('source/CitraVR-git/src/android/app/src/main/jni/vr/layers/UILayer.h')
+          txt = p.read_text()
+          if '#include <vector>' not in txt:
+              p.write_text('#include <vector>\n' + txt)
+          PY
       - name: Build debug APK
         working-directory: source/CitraVR-git/src/android
         run: |
