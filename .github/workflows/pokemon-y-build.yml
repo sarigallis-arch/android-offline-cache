@@ -18,11 +18,15 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - name: Install SDK and NDK
+      - name: Install SDK and NDK using preinstalled command-line tools
+        shell: bash
         run: |
+          set -euo pipefail
+          command -v sdkmanager
+          sdkmanager --version
           yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'ndk;30.0.16248370' 'cmake;3.22.1'
+          sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0' 'ndk;30.0.16248370' 'cmake;3.22.1'
+          sdkmanager --list_installed
       - name: Download and unpack modified CitraVR source
         env:
           SOURCE_URL: https://github.com/sarigallis-arch/android-offline-cache/releases/download/Pkmny/PokemonY_TB01_Uncompiled_Source.tar-1.gz
