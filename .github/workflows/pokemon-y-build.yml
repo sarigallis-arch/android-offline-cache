@@ -1,0 +1,70 @@
+name: Pokemon Y CitraVR Android Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_url:
+        description: Direct HTTPS link to source .tar.gz (no ROM or keys)
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install SDK and NDK
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'ndk;30.0.16248370' 'cmake;3.22.1'
+      - name: Download and unpack modified CitraVR source
+        env:
+          SOURCE_URL: ${{ inputs.source_url }}
+        run: |
+          set -euo pipefail
+          mkdir -p source results
+          curl --fail --location --retry 3 "$SOURCE_URL" -o source.tar.gz
+          tar -tzf source.tar.gz > results/archive-contents.txt
+          if grep -Ei '\.(3ds|cia|cci|cxi)$' results/archive-contents.txt; then
+            echo 'Refusing game ROM files inside source archive'
+            exit 1
+          fi
+          tar -xzf source.tar.gz -C source
+          test -f source/CitraVR-git/src/android/app/build.gradle.kts
+      - name: Configure NDK r30
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('source/CitraVR-git/src/android/app/build.gradle.kts')
+          s = p.read_text()
+          s = s.replace('ndkVersion = "27.3.13750724"','ndkVersion = "30.0.16248370"')
+          if 'ndkVersion = "30.0.16248370"' not in s:
+              raise SystemExit('NDK version patch not applied')
+          p.write_text(s)
+          PY
+      - name: Build debug APK
+        working-directory: source/CitraVR-git/src/android
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --stacktrace --no-daemon 2>&1 | tee "$GITHUB_WORKSPACE/results/build.log"
+      - name: Collect results
+        if: always()
+        run: |
+          mkdir -p results/apks
+          find source/CitraVR-git/src/android/app/build/outputs/apk -name '*.apk' -type f -exec cp {} results/apks/ \; 2>/dev/null || true
+          find results/apks -name '*.apk' -printf '%f %s bytes\n' > results/apk-list.txt
+      - name: Upload build logs and any APKs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pokemon-y-build-results
+          path: results/
+          if-no-files-found: warn
