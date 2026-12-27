@@ -1,12 +1,11 @@
 name: Pokemon Y CitraVR Android Build
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/pokemon-y-build.yml'
   workflow_dispatch:
-    inputs:
-      source_url:
-        description: Direct HTTPS link to source .tar.gz (no ROM or keys)
-        required: true
-        type: string
 permissions:
   contents: read
 jobs:
@@ -26,11 +25,12 @@ jobs:
           sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'ndk;30.0.16248370' 'cmake;3.22.1'
       - name: Download and unpack modified CitraVR source
         env:
-          SOURCE_URL: ${{ inputs.source_url }}
+          SOURCE_URL: https://github.com/sarigallis-arch/android-offline-cache/releases/download/Pkmny/PokemonY_TB01_Uncompiled_Source.tar-1.gz
         run: |
           set -euo pipefail
           mkdir -p source results
           curl --fail --location --retry 3 "$SOURCE_URL" -o source.tar.gz
+          echo 'Downloaded source release asset.' > results/source-status.txt
           tar -tzf source.tar.gz > results/archive-contents.txt
           if grep -Ei '\.(3ds|cia|cci|cxi)$' results/archive-contents.txt; then
             echo 'Refusing game ROM files inside source archive'
